@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Messaging Style Chat App</title>
+<link rel="stylesheet" href="Chat.css">
+</head>
+<body>
+
+<div class="chat-container">
+
+  <div class="chat-header">
+    <div class="user-info">
+      <div class="status-dot" id="statusDot"></div>
+      <h3 class="username">Sneha</h3>
+      <span id="statusText">Online</span>
+    </div>
+    <button id="toggleStatus">Go Offline</button>
+  </div>
+
+ 
+  <div class="chat-box" id="chatBox"></div>
+
+  
+ <div class="input-area">
+  <div class="input-wrapper">
+    <button id="voiceBtn" class="mic-btn">🎤</button>
+    <input type="text" id="msgInput" placeholder="Type a message...">
+    <button id="sendBtn">➤</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const chatBox = document.getElementById("chatBox");
+const msgInput = document.getElementById("msgInput");
+const sendBtn = document.getElementById("sendBtn");
+const voiceBtn = document.getElementById("voiceBtn");
+
+
+let online = true;
+document.getElementById("toggleStatus").onclick = () => {
+  online = !online;
+  document.getElementById("statusDot").style.background = online ? "#4caf50" : "gray";
+  document.getElementById("statusText").innerText = online ? "Online" : "Offline";
+  document.getElementById("toggleStatus").innerText = online ? "Go Offline" : "Go Online";
+};
+
+
+const humanReplies = [
+  "Hi there! How are you?",
+ " I'm Fine!What about you?",
+  "That's interesting 😃",
+  "Wow, really?",
+  "Haha 😄",
+  "Oh nice!",
+  "I see…",
+  "Tell me more!"
+];
+
+
+sendBtn.onclick = sendMessage;
+msgInput.addEventListener("keypress", (e) => { if(e.key==="Enter") sendMessage(); });
+
+function sendMessage() {
+  const text = msgInput.value.trim();
+  if (!text) return;
+  appendMessage(text, "outgoing");
+  msgInput.value = "";
+  simulateHumanResponse();
+}
+
+
+voiceBtn.onclick = () => {
+  appendVoiceMessage("outgoing", 8);
+  setTimeout(simulateHumanVoiceResponse, randomTime(1200, 2500));
+};
+
+
+function appendMessage(text, type) {
+  const msg = document.createElement("div");
+  msg.className = `message ${type}`;
+  msg.innerHTML = `<div class="bubble">${text}<span class="delete-btn" onclick="this.closest('.message').remove()">✖</span></div>`;
+  chatBox.appendChild(msg);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+
+function appendVoiceMessage(type, durationSec) {
+  const voiceMsg = document.createElement("div");
+  voiceMsg.className = `message ${type}`;
+  voiceMsg.innerHTML = `
+    <div class="bubble voice-bubble">
+      <div class="wave"></div>
+      <span>${durationSec}:0${Math.floor(Math.random()*10)}</span>
+      <span class="delete-btn" onclick="this.closest('.message').remove()">✖</span>
+    </div>`;
+  chatBox.appendChild(voiceMsg);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+
+function simulateHumanResponse() {
+  const typing = document.createElement("div");
+  typing.className = "message incoming typing";
+  typing.innerHTML = `<div class="bubble"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
+  chatBox.appendChild(typing);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  setTimeout(() => {
+    chatBox.removeChild(typing);
+    const reply = humanReplies[Math.floor(Math.random()*humanReplies.length)];
+    appendMessage(reply, "incoming");
+  }, randomTime(1200, 2500));
+}
+
+
+function simulateHumanVoiceResponse() {
+  appendVoiceMessage("incoming", randomTime(3,8));
+}
+
+
+function randomTime(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+</script>
+
+</body>
+</html>

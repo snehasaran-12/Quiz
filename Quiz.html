@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced Quiz App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1 class="title">Quiz App</h1>
+
+   
+    <div id="categoryBox">
+      <h2>Select Category</h2>
+
+      <select id="categorySelect">
+        <option value="9">General Knowledge</option>
+        <option value="21">Sports</option>
+        <option value="18">Science: Computers</option>
+        <option value="23">History</option>
+        <option value="17">Science & Nature</option>
+      </select>
+
+      <button id="startBtn">Start Quiz</button>
+    </div>
+
+    
+    <div id="quizBox" class="hidden">
+      <div class="top-bar">
+        <div class="timer">⏳ <span id="time">15</span>s</div>
+        <div class="score">Score: <span id="liveScore">0</span></div>
+      </div>
+
+      <h2 id="question"></h2>
+      <div id="answers"></div>
+
+      <button id="nextBtn" class="hidden">Next</button>
+    </div>
+
+   
+    <div id="resultBox" class="hidden">
+      <h2>Quiz Completed!</h2>
+      <p id="scoreText"></p>
+      <p>Best Score: <span id="bestScore"></span></p>
+      <button id="restartBtn">Play Again</button>
+    </div>
+
+  </div>
+
+  
+  <audio id="correctSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+  <audio id="wrongSound" src="https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg"></audio>
+  <audio id="finishSound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+
+<script>
+  const startBtn = document.getElementById("startBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const restartBtn = document.getElementById("restartBtn");
+
+  const quizBox = document.getElementById("quizBox");
+  const resultBox = document.getElementById("resultBox");
+  const categoryBox = document.getElementById("categoryBox");
+
+  const questionText = document.getElementById("question");
+  const answersDiv = document.getElementById("answers");
+  const scoreText = document.getElementById("scoreText");
+  const bestScoreText = document.getElementById("bestScore");
+  const liveScore = document.getElementById("liveScore");
+
+  const timerSpan = document.getElementById("time");
+
+  const correctSound = document.getElementById("correctSound");
+  const wrongSound = document.getElementById("wrongSound");
+  const finishSound = document.getElementById("finishSound");
+
+  let questions = [];
+  let current = 0;
+  let score = 0;
+  let timer;
+  let timeLeft = 15;
+
+  async function loadQuiz() {
+    const category = document.getElementById("categorySelect").value;
+    const res = await fetch(
+      `https://opentdb.com/api.php?amount=10&category=${category}&type=multiple`
+    );
+    const data = await res.json();
+    questions = data.results;
+  }
+
+  function startTimer() {
+    timeLeft = 15;
+    timerSpan.textContent = timeLeft;
+
+    timer = setInterval(() => {
+      timeLeft--;
+      timerSpan.textContent = timeLeft;
+
+      if (timeLeft <= 0) {
+        clearInterval(timer);
+        wrongSound.play();
+        showCorrectAnswer();
+        nextBtn.classList.remove("hidden");
+      }
+    }, 1000);
+  }
+
+  function showCorrectAnswer() {
+    const q = questions[current];
+    document.querySelectorAll(".answer-btn").forEach(btn => {
+      if (btn.innerHTML === q.correct_answer) {
+        btn.classList.add("correct");
+      } else {
+        btn.classList.add("wrong");
+      }
+      btn.disabled = true;
+    });
+  }
+
+  function showQuestion() {
+    clearInterval(timer);
+    startTimer();
+
+    nextBtn.classList.add("hidden");
+    answersDiv.innerHTML = "";
+
+    const q = questions[current];
+    questionText.innerHTML = q.question;
+
+    let options = [...q.incorrect_answers, q.correct_answer];
+    options.sort(() => Math.random() - 0.5);
+
+    options.forEach(option => {
+      const btn = document.createElement("button");
+      btn.className = "answer-btn";
+      btn.innerHTML = option;
+
+      btn.onclick = () => {
+        clearInterval(timer);
+
+        if (option === q.correct_answer) {
+          btn.classList.add("correct");
+          score++;
+          liveScore.textContent = score;
+          correctSound.play();
+        } else {
+          btn.classList.add("wrong");
+          wrongSound.play();
+        }
+
+        showCorrectAnswer();
+        nextBtn.classList.remove("hidden");
+      };
+
+      answersDiv.appendChild(btn);
+    });
+  }
+
+  startBtn.onclick = async () => {
+    startBtn.innerHTML = "Loading...";
+    await loadQuiz();
+
+    categoryBox.classList.add("hidden");
+    quizBox.classList.remove("hidden");
+
+    showQuestion();
+  };
+
+  nextBtn.onclick = () => {
+    current++;
+
+    if (current < questions.length) {
+      showQuestion();
+    } else {
+      finishSound.play();
+
+      quizBox.classList.add("hidden");
+      resultBox.classList.remove("hidden");
+
+      scoreText.innerHTML = `Your Score: ${score} / ${questions.length}`;
+
+      let best = localStorage.getItem("bestScore") || 0;
+      if (score > best) {
+        best = score;
+        localStorage.setItem("bestScore", best);
+      }
+
+      bestScoreText.innerHTML = best;
+    }
+  };
+
+  restartBtn.onclick = () => {
+    location.reload();
+  };
+</script>
+
+</body>
+</html>
